@@ -14,8 +14,10 @@ import (
 )
 
 const (
-	NobodyUserID = "U_kgDOBb2UmA"
-	NobodyLogin  = "nobody"
+	NobodyUserID  = "U_kgDOBb2UmA"
+	NobodyLogin   = "nobody"
+	TestLabelID   = "LA_kwDOBb2UmA"
+	TestLabelName = "test-label"
 )
 
 // NewMockClient creates a new mock client
@@ -51,6 +53,19 @@ func (c *MockClient) GetAssignableUsers(ctx context.Context) []github.RepoAssign
 			ID:    NobodyUserID,
 			Login: NobodyLogin,
 			Name:  "No Body",
+		},
+	}
+}
+
+func (c *MockClient) GetLabels(ctx context.Context) []github.RepoLabel {
+	fmt.Printf("HUB: GetLabels\n")
+	c.verifyExpectation(expectation{
+		op: getLabelsOP,
+	})
+	return []github.RepoLabel{
+		{
+			ID:   TestLabelID,
+			Name: TestLabelName,
 		},
 	}
 }
@@ -95,6 +110,13 @@ func (c *MockClient) AddReviewers(ctx context.Context, pr *github.PullRequest, u
 	c.verifyExpectation(expectation{
 		op:      addReviewersOP,
 		userIDs: userIDs,
+	})
+}
+
+func (c *MockClient) AddLabels(ctx context.Context, pr *github.PullRequest, labelIDs []string) {
+	c.verifyExpectation(expectation{
+		op:       addLabelsOP,
+		labelIDs: labelIDs,
 	})
 }
 
@@ -174,6 +196,25 @@ func (c *MockClient) ExpectAddReviewers(userIDs []string) {
 	})
 }
 
+func (c *MockClient) ExpectGetLabels() {
+	c.expectMutex.Lock()
+	defer c.expectMutex.Unlock()
+
+	c.expect = append(c.expect, expectation{
+		op: getLabelsOP,
+	})
+}
+
+func (c *MockClient) ExpectAddLabels(labelIDs []string) {
+	c.expectMutex.Lock()
+	defer c.expectMutex.Unlock()
+
+	c.expect = append(c.expect, expectation{
+		op:       addLabelsOP,
+		labelIDs: labelIDs,
+	})
+}
+
 func (c *MockClient) ExpectCommentPullRequest(commit git.Commit) {
 	c.expectMutex.Lock()
 	defer c.expectMutex.Unlock()
@@ -245,9 +286,11 @@ type operation string
 const (
 	getInfoOP            operation = "GetInfo"
 	getAssignableUsersOP operation = "GetAssignableUsers"
+	getLabelsOP          operation = "GetLabels"
 	createPullRequestOP  operation = "CreatePullRequest"
 	updatePullRequestOP  operation = "UpdatePullRequest"
 	addReviewersOP       operation = "AddReviewers"
+	addLabelsOP          operation = "AddLabels"
 	commentPullRequestOP operation = "CommentPullRequest"
 	mergePullRequestOP   operation = "MergePullRequest"
 	closePullRequestOP   operation = "ClosePullRequest"
@@ -259,4 +302,5 @@ type expectation struct {
 	prev        *git.Commit
 	mergeMethod genclient.PullRequestMergeMethod
 	userIDs     []string
+	labelIDs    []string
 }

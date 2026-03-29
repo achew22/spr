@@ -219,6 +219,7 @@ User specific configuration is saved to .spr.yml in the user home directory.
 | showPrTitlesInStack     | bool | false      | show PR titles in stack description within pull request body |
 | branchPushIndividually  | bool | false      | push branches individually instead of atomically (only enable to avoid timeouts) |
 | defaultReviewers        | list |            | default reviewers to add to each pull request |
+| prLabels                | list |            | default labels to add to new pull requests |
 
 | User Config          | Type | Default | Description                                                     |
 | -------------------- | ---- | ------- | --------------------------------------------------------------- |
@@ -233,6 +234,7 @@ User specific configuration is saved to .spr.yml in the user home directory.
 | deleteMergedBranches | bool | false   | delete branches after prs are merged |
 | shortPRLink          | bool | false   | show pull request links as clickable PR-<number> instead of full URL |
 | showCommitID         | bool | false   | show first 8 characters of commit hash for each pull request |
+| prLabels             | list |         | default labels to add to new pull requests |
 
 Happy Coding!
 -------------

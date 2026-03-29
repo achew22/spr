@@ -235,6 +235,25 @@ func (sd *stackediff) addReviewers(ctx context.Context,
 	sd.github.AddReviewers(ctx, pr, userIDs)
 }
 
+func (sd *stackediff) addLabels(ctx context.Context,
+	pr *github.PullRequest, labels []string, repoLabels []github.RepoLabel) {
+	labelIDs := make([]string, 0, len(labels))
+	for _, l := range labels {
+		found := false
+		for _, rl := range repoLabels {
+			if strings.EqualFold(l, rl.Name) {
+				found = true
+				labelIDs = append(labelIDs, rl.ID)
+				break
+			}
+		}
+		if !found {
+			check(fmt.Errorf("unable to add label, label %q not found", l))
+		}
+	}
+	sd.github.AddLabels(ctx, pr, labelIDs)
+}
+
 func alignLocalCommits(commits []git.Commit, prs []*github.PullRequest) []git.Commit {
 	remoteCommits := map[string]bool{}
 	for _, pr := range prs {
@@ -327,6 +346,8 @@ func (sd *stackediff) UpdatePullRequests(ctx context.Context, reviewers []string
 
 	updateQueue := make([]prUpdate, 0)
 	var assignable []github.RepoAssignee
+	var repoLabels []github.RepoLabel
+	labels := append(sd.config.Repo.PRLabels, sd.config.User.PRLabels...)
 
 	// iterate through local_commits and update pull_requests
 	var prevCommit *git.Commit
@@ -358,6 +379,12 @@ func (sd *stackediff) UpdatePullRequests(ctx context.Context, reviewers []string
 					assignable = sd.github.GetAssignableUsers(ctx)
 				}
 				sd.addReviewers(ctx, pr, reviewers, assignable)
+			}
+			if len(labels) != 0 {
+				if repoLabels == nil {
+					repoLabels = sd.github.GetLabels(ctx)
+				}
+				sd.addLabels(ctx, pr, labels, repoLabels)
 			}
 			prevCommit = &localCommits[commitIndex]
 		}

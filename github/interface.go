@@ -14,6 +14,9 @@ type GitHubInterface interface {
 	// GetAssignableUsers returns a list of valid GitHub users that can review the pull request
 	GetAssignableUsers(ctx context.Context) []RepoAssignee
 
+	// GetLabels returns a list of labels in the repository
+	GetLabels(ctx context.Context) []RepoLabel
+
 	// CreatePullRequest creates a pull request
 	CreatePullRequest(ctx context.Context, gitcmd git.GitInterface, info *GitHubInfo, commit git.Commit, prevCommit *git.Commit) *PullRequest
 
@@ -22,6 +25,9 @@ type GitHubInterface interface {
 
 	// AddReviewers adds a reviewer to the given pull request
 	AddReviewers(ctx context.Context, pr *PullRequest, userIDs []string)
+
+	// AddLabels adds labels to the given pull request
+	AddLabels(ctx context.Context, pr *PullRequest, labelIDs []string)
 
 	// CommentPullRequest add a comment to the given pull request
 	CommentPullRequest(ctx context.Context, pr *PullRequest, comment string)
@@ -44,6 +50,11 @@ type RepoAssignee struct {
 	ID    string
 	Login string
 	Name  string
+}
+
+type RepoLabel struct {
+	ID   string
+	Name string
 }
 
 func (i *GitHubInfo) Key() string {

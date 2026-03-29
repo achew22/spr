@@ -378,6 +378,39 @@ func (c *client) GetAssignableUsers(ctx context.Context) []github.RepoAssignee {
 	return users
 }
 
+// GetLabels returns all labels in the repository. These are used to map
+// label names to IDs for the addLabelsToLabelable mutation.
+func (c *client) GetLabels(ctx context.Context) []github.RepoLabel {
+	if c.config.User.LogGitHubCalls {
+		fmt.Printf("> github get labels\n")
+	}
+
+	labels := []github.RepoLabel{}
+	var endCursor *string
+	for {
+		resp, err := c.api.Labels(ctx,
+			c.config.Repo.GitHubRepoOwner,
+			c.config.Repo.GitHubRepoName, endCursor)
+		if err != nil {
+			log.Fatal().Err(err).Msg("get labels failed")
+			return nil
+		}
+
+		for _, node := range *resp.Repository.Labels.Nodes {
+			labels = append(labels, github.RepoLabel{
+				ID:   node.Id,
+				Name: node.Name,
+			})
+		}
+		if !resp.Repository.Labels.PageInfo.HasNextPage {
+			break
+		}
+		endCursor = resp.Repository.Labels.PageInfo.EndCursor
+	}
+
+	return labels
+}
+
 func (c *client) CreatePullRequest(ctx context.Context, gitcmd git.GitInterface,
 	info *github.GitHubInfo, commit git.Commit, prevCommit *git.Commit) *github.PullRequest {
 
@@ -495,6 +528,29 @@ func (c *client) AddReviewers(ctx context.Context, pr *github.PullRequest, userI
 			Strs("userIDs", userIDs).
 			Err(err).
 			Msg("add reviewers failed")
+	}
+}
+
+// AddLabels adds labels to the provided pull request using the addLabelsToLabelable() API call.
+// It takes github label IDs (ID type) as its input. These can be found by first querying the
+// Labels for the repo, and then mapping label name to ID.
+func (c *client) AddLabels(ctx context.Context, pr *github.PullRequest, labelIDs []string) {
+	log.Debug().Strs("labelIDs", labelIDs).Msg("AddLabels")
+	if c.config.User.LogGitHubCalls {
+		fmt.Printf("> github add labels %d : %s - %+v\n", pr.Number, pr.Title, labelIDs)
+	}
+	_, err := c.api.AddLabels(ctx, genclient.AddLabelsToLabelableInput{
+		LabelableId: pr.ID,
+		LabelIds:    labelIDs,
+	})
+	if err != nil {
+		log.Fatal().
+			Str("id", pr.ID).
+			Int("number", pr.Number).
+			Str("title", pr.Title).
+			Strs("labelIDs", labelIDs).
+			Err(err).
+			Msg("add labels failed")
 	}
 }
 

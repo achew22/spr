@@ -271,6 +271,85 @@ func (c *gqlclient) AssignableUsers(ctx context.Context,
 	return data, resp.Errors
 }
 
+type LabelsRepository struct {
+	Labels *LabelsRepositoryLabels
+}
+
+type LabelsRepositoryLabels struct {
+	Nodes    *LabelsRepositoryLabelsNodes
+	PageInfo LabelsRepositoryLabelsPageInfo
+}
+
+type LabelsRepositoryLabelsNodes []*struct {
+	Id   string
+	Name string
+}
+
+type LabelsRepositoryLabelsPageInfo struct {
+	HasNextPage bool
+	EndCursor   *string
+}
+
+// LabelsResponse response type for Labels
+type LabelsResponse struct {
+	Repository *LabelsRepository
+}
+
+// Labels from github/githubclient/queries.graphql:102
+func (c *gqlclient) Labels(ctx context.Context,
+	repoOwner string,
+	repoName string,
+	endCursor *string,
+) (*LabelsResponse, error) {
+
+	var labelsOperation string = `
+	query Labels ($repo_owner: String!, $repo_name: String!, $end_cursor: String) {
+	repository(owner: $repo_owner, name: $repo_name) {
+		labels(first: 100, after: $end_cursor) {
+			nodes {
+				id
+				name
+			}
+			pageInfo {
+				hasNextPage
+				endCursor
+			}
+		}
+	}
+}
+`
+
+	gqlreq := &client.GQLRequest{
+		OperationName: "Labels",
+		Query:         labelsOperation,
+		Variables: map[string]interface{}{
+			"repo_owner": repoOwner,
+			"repo_name":  repoName,
+			"end_cursor": endCursor,
+		},
+	}
+
+	resp := &client.GQLResponse{
+		Data: &LabelsResponse{},
+	}
+
+	err := c.gql.Query(ctx, gqlreq, resp)
+	if err != nil {
+		return nil, err
+	}
+
+	var data *LabelsResponse
+	if resp.Data != nil {
+		data = resp.Data.(*LabelsResponse)
+	}
+
+	if resp.Errors == nil {
+		return data, nil
+	}
+
+	return data, resp.Errors
+}
+
 type CreatePullRequestCreatePullRequest struct {
 	PullRequest *CreatePullRequestCreatePullRequestPullRequest
 }
@@ -286,7 +365,7 @@ type CreatePullRequestResponse struct {
 	CreatePullRequest *CreatePullRequestCreatePullRequest
 }
 
-// CreatePullRequest from github/githubclient/queries.graphql:102
+// CreatePullRequest from github/githubclient/queries.graphql:121
 func (c *gqlclient) CreatePullRequest(ctx context.Context,
 	input CreatePullRequestInput,
 ) (*CreatePullRequestResponse, error) {
@@ -345,7 +424,7 @@ type UpdatePullRequestResponse struct {
 	UpdatePullRequest *UpdatePullRequestUpdatePullRequest
 }
 
-// UpdatePullRequest from github/githubclient/queries.graphql:116
+// UpdatePullRequest from github/githubclient/queries.graphql:135
 func (c *gqlclient) UpdatePullRequest(ctx context.Context,
 	input UpdatePullRequestInput,
 ) (*UpdatePullRequestResponse, error) {
@@ -402,7 +481,7 @@ type AddReviewersResponse struct {
 	RequestReviews *AddReviewersRequestReviews
 }
 
-// AddReviewers from github/githubclient/queries.graphql:128
+// AddReviewers from github/githubclient/queries.graphql:147
 func (c *gqlclient) AddReviewers(ctx context.Context,
 	input RequestReviewsInput,
 ) (*AddReviewersResponse, error) {
@@ -446,6 +525,57 @@ func (c *gqlclient) AddReviewers(ctx context.Context,
 	return data, resp.Errors
 }
 
+type AddLabelsAddLabelsToLabelable struct {
+	ClientMutationId *string
+}
+
+// AddLabelsResponse response type for AddLabels
+type AddLabelsResponse struct {
+	AddLabelsToLabelable *AddLabelsAddLabelsToLabelable
+}
+
+// AddLabels from github/githubclient/queries.graphql:159
+func (c *gqlclient) AddLabels(ctx context.Context,
+	input AddLabelsToLabelableInput,
+) (*AddLabelsResponse, error) {
+
+	var addLabelsOperation string = `
+	mutation AddLabels ($input: AddLabelsToLabelableInput!) {
+	addLabelsToLabelable(input: $input) {
+		clientMutationId
+	}
+}
+`
+
+	gqlreq := &client.GQLRequest{
+		OperationName: "AddLabels",
+		Query:         addLabelsOperation,
+		Variables: map[string]interface{}{
+			"input": input,
+		},
+	}
+
+	resp := &client.GQLResponse{
+		Data: &AddLabelsResponse{},
+	}
+
+	err := c.gql.Query(ctx, gqlreq, resp)
+	if err != nil {
+		return nil, err
+	}
+
+	var data *AddLabelsResponse
+	if resp.Data != nil {
+		data = resp.Data.(*AddLabelsResponse)
+	}
+
+	if resp.Errors == nil {
+		return data, nil
+	}
+
+	return data, resp.Errors
+}
+
 type CommentPullRequestAddComment struct {
 	ClientMutationId *string
 }
@@ -455,7 +585,7 @@ type CommentPullRequestResponse struct {
 	AddComment *CommentPullRequestAddComment
 }
 
-// CommentPullRequest from github/githubclient/queries.graphql:140
+// CommentPullRequest from github/githubclient/queries.graphql:169
 func (c *gqlclient) CommentPullRequest(ctx context.Context,
 	input AddCommentInput,
 ) (*CommentPullRequestResponse, error) {
@@ -510,7 +640,7 @@ type MergePullRequestResponse struct {
 	MergePullRequest *MergePullRequestMergePullRequest
 }
 
-// MergePullRequest from github/githubclient/queries.graphql:150
+// MergePullRequest from github/githubclient/queries.graphql:179
 func (c *gqlclient) MergePullRequest(ctx context.Context,
 	input MergePullRequestInput,
 ) (*MergePullRequestResponse, error) {
@@ -567,7 +697,7 @@ type AutoMergePullRequestResponse struct {
 	EnablePullRequestAutoMerge *AutoMergePullRequestEnablePullRequestAutoMerge
 }
 
-// AutoMergePullRequest from github/githubclient/queries.graphql:162
+// AutoMergePullRequest from github/githubclient/queries.graphql:191
 func (c *gqlclient) AutoMergePullRequest(ctx context.Context,
 	input EnablePullRequestAutoMergeInput,
 ) (*AutoMergePullRequestResponse, error) {
@@ -624,7 +754,7 @@ type ClosePullRequestResponse struct {
 	ClosePullRequest *ClosePullRequestClosePullRequest
 }
 
-// ClosePullRequest from github/githubclient/queries.graphql:174
+// ClosePullRequest from github/githubclient/queries.graphql:203
 func (c *gqlclient) ClosePullRequest(ctx context.Context,
 	input ClosePullRequestInput,
 ) (*ClosePullRequestResponse, error) {
@@ -691,7 +821,7 @@ type StarCheckResponse struct {
 	Viewer StarCheckViewer
 }
 
-// StarCheck from github/githubclient/queries.graphql:186
+// StarCheck from github/githubclient/queries.graphql:215
 func (c *gqlclient) StarCheck(ctx context.Context,
 	after *string,
 ) (*StarCheckResponse, error) {
@@ -750,7 +880,7 @@ type StarGetRepoResponse struct {
 	Repository *StarGetRepoRepository
 }
 
-// StarGetRepo from github/githubclient/queries.graphql:202
+// StarGetRepo from github/githubclient/queries.graphql:231
 func (c *gqlclient) StarGetRepo(ctx context.Context,
 	owner string,
 	name string,
@@ -803,7 +933,7 @@ type StarAddResponse struct {
 	AddStar *StarAddAddStar
 }
 
-// StarAdd from github/githubclient/queries.graphql:211
+// StarAdd from github/githubclient/queries.graphql:240
 func (c *gqlclient) StarAdd(ctx context.Context,
 	input AddStarInput,
 ) (*StarAddResponse, error) {

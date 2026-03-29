@@ -41,6 +41,8 @@ type RepoConfig struct {
 
 	ShowPrTitlesInStack    bool `default:"false" yaml:"showPrTitlesInStack"`
 	BranchPushIndividually bool `default:"false" yaml:"branchPushIndividually"`
+
+	PRLabels []string `yaml:"prLabels,omitempty"`
 }
 
 type UserConfig struct {
@@ -56,6 +58,8 @@ type UserConfig struct {
 	DeleteMergedBranches bool `default:"false" yaml:"deleteMergedBranches"`
 	ShortPRLink          bool `default:"false" yaml:"shortPRLink"`
 	ShowCommitID         bool `default:"false" yaml:"showCommitID"`
+
+	PRLabels []string `yaml:"prLabels,omitempty"`
 }
 
 type InternalState struct {

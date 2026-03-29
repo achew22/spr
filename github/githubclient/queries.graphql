@@ -99,6 +99,25 @@ query AssignableUsers(
 	}
 }
 
+query Labels(
+	$repo_owner: String!,
+	$repo_name: String!,
+	$end_cursor: String,
+) {
+	repository(owner:$repo_owner, name:$repo_name) {
+		labels(first:100, after:$end_cursor) {
+			nodes {
+				id
+				name
+			}
+			pageInfo {
+				hasNextPage
+				endCursor
+			}
+		}
+	}
+}
+
 mutation CreatePullRequest(
 	$input: CreatePullRequestInput!
 ) {
@@ -134,6 +153,16 @@ mutation AddReviewers(
 		pullRequest {
 			id
 		}
+	}
+}
+
+mutation AddLabels(
+	$input: AddLabelsToLabelableInput!
+) {
+	addLabelsToLabelable(
+		input: $input
+	) {
+		clientMutationId
 	}
 }
 

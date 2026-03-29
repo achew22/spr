@@ -2133,6 +2133,12 @@ type AddCommentInput struct {
 	SubjectId        string  `json:"subjectId"`
 }
 
+type AddLabelsToLabelableInput struct {
+	ClientMutationId *string  `json:"clientMutationId,omitempty"`
+	LabelIds         []string `json:"labelIds"`
+	LabelableId      string   `json:"labelableId"`
+}
+
 type AddStarInput struct {
 	ClientMutationId *string `json:"clientMutationId,omitempty"`
 	StarrableId      string  `json:"starrableId"`
